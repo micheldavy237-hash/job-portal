@@ -1,0 +1,10 @@
+<?php
+require_once __DIR__ . '/../includes/header.php';
+require_role('candidate');
+$userId=(int)$_SESSION['user']['id'];
+$stmt=$pdo->prepare('SELECT id FROM candidates WHERE user_id=?');$stmt->execute([$userId]);$candidate=$stmt->fetch();
+$stats=$pdo->prepare("SELECT COUNT(*) total, COALESCE(SUM(status='pending'),0) pending, COALESCE(SUM(status='accepted'),0) accepted FROM applications WHERE candidate_id=?");$stats->execute([$candidate['id']]);$counts=$stats->fetch();
+$recent=$pdo->prepare('SELECT a.status,a.applied_at,j.id job_id,j.title,co.name company_name FROM applications a JOIN jobs j ON j.id=a.job_id JOIN companies co ON co.id=j.company_id WHERE a.candidate_id=? ORDER BY a.applied_at DESC LIMIT 8');$recent->execute([$candidate['id']]);$rows=$recent->fetchAll();
+?>
+<section class="container"><h1 class="section-title">Bonjour, <?php echo e($_SESSION['user']['name']); ?></h1><div class="stats"><div class="stat"><strong><?php echo (int)$counts['total']; ?></strong>Candidatures</div><div class="stat"><strong><?php echo (int)$counts['pending']; ?></strong>En attente</div><div class="stat"><strong><?php echo (int)$counts['accepted']; ?></strong>Acceptées</div><div class="stat"><a href="/job-portal/candidate_profile.php">Modifier mon profil →</a></div></div><div class="panel" style="margin-top:24px"><h2>Mes candidatures récentes</h2><div class="table-wrap"><table class="table"><thead><tr><th>Offre</th><th>Entreprise</th><th>Statut</th><th>Date</th></tr></thead><tbody><?php foreach($rows as $row): ?><tr><td><a href="/job-portal/job_details.php?id=<?php echo (int)$row['job_id']; ?>"><?php echo e($row['title']); ?></a></td><td><?php echo e($row['company_name']); ?></td><td><?php echo e($row['status']); ?></td><td><?php echo e($row['applied_at']); ?></td></tr><?php endforeach; ?><?php if(!$rows): ?><tr><td colspan="4">Vous n’avez pas encore postulé. <a href="/job-portal/jobs.php">Voir les offres</a></td></tr><?php endif; ?></tbody></table></div><p><a class="btn btn-outline" href="/job-portal/jobs.php">Parcourir les offres</a></p></div></section>
+<?php require_once __DIR__ . '/../includes/footer.php'; ?>
